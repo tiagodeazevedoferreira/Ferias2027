@@ -45,27 +45,28 @@ export default function App() {
   },[])
   useEffect(()=>{
     if (!user || !db) return
-    const root = doc(db,'trips',TRIP_ID)
+    const firestore = db
+    const root = doc(firestore,'trips',TRIP_ID)
     const stopRoot = onSnapshot(root, snap=>{
       if (!snap.exists()) setDoc(root,{name:'Porto Seguro 2027',startDate:'2027-01-06',endDate:'2027-01-14',createdAt:serverTimestamp()},{merge:true}).catch(()=>{})
     })
-    const stopDays = onSnapshot(collection(db,'trips',TRIP_ID,'days'), snap=>{
+    const stopDays = onSnapshot(collection(firestore,'trips',TRIP_ID,'days'), snap=>{
       if (snap.empty) {
-        INITIAL_DAYS.forEach(day=>setDoc(doc(db,'trips',TRIP_ID,'days',day.id),{...day,revision:1,updatedBy:user.email,updatedAt:serverTimestamp()},{merge:true}).catch(()=>{}))
+        INITIAL_DAYS.forEach(day=>setDoc(doc(firestore,'trips',TRIP_ID,'days',day.id),{...day,revision:1,updatedBy:user.email,updatedAt:serverTimestamp()},{merge:true}).catch(()=>{}))
       } else {
         const incoming=snap.docs.map(d=>({ ...d.data(), id:d.id } as DayPlan))
         setDays([...INITIAL_DAYS.map(d=>incoming.find(x=>x.id===d.id)||d),...incoming.filter(x=>!INITIAL_DAYS.some(d=>d.id===x.id))])
       }
     })
-    const stopVisits = onSnapshot(collection(db,'trips',TRIP_ID,'visits'), snap=>{
+    const stopVisits = onSnapshot(collection(firestore,'trips',TRIP_ID,'visits'), snap=>{
       const next:Record<string,boolean>={}
       snap.docs.forEach(d=>next[d.id]=Boolean(d.data().visited))
       setVisits(next)
     })
-    const stopExpenses = onSnapshot(query(collection(db,'trips',TRIP_ID,'expenses'),orderBy('date','desc')),snap=>{
+    const stopExpenses = onSnapshot(query(collection(firestore,'trips',TRIP_ID,'expenses'),orderBy('date','desc')),snap=>{
       setExpenses(snap.docs.map(d=>({id:d.id,...d.data()} as Expense)))
     })
-    const stopProposals = onSnapshot(collection(db,'trips',TRIP_ID,'proposals'),snap=>{
+    const stopProposals = onSnapshot(collection(firestore,'trips',TRIP_ID,'proposals'),snap=>{
       setProposals(snap.docs.map(d=>({id:d.id,...d.data()} as Proposal)).sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))))
     })
     return ()=>{stopRoot();stopDays();stopVisits();stopExpenses();stopProposals()}
@@ -101,7 +102,7 @@ export default function App() {
     } catch { setNotice('Não foi possível salvar agora. Verifique a conexão e tente novamente.') }
     finally {setSaving(false)}
   }
-  async function saveExpense(e:React.FormEvent) {
+  async function saveExpense(e:FormEvent) {
     e.preventDefault(); if(!db||!user||!expenseForm.title||!expenseForm.amount) return
     setSaving(true)
     try {
@@ -113,7 +114,7 @@ export default function App() {
   }
   async function removeExpense(id:string) { if(db && confirm('Excluir esta despesa?')) await deleteDoc(doc(db,'trips',TRIP_ID,'expenses',id)) }
   async function markPaid(exp:Expense) { if(db) await setDoc(doc(db,'trips',TRIP_ID,'expenses',exp.id),{paid:!exp.paid},{merge:true}) }
-  async function saveProposal(e:React.FormEvent) {
+  async function saveProposal(e:FormEvent) {
     e.preventDefault(); if(!db||!user||!proposalForm.title) return
     const id=crypto.randomUUID()
     await setDoc(doc(db,'trips',TRIP_ID,'proposals',id),{...proposalForm,status:'pending',createdBy:user.email,createdAt:new Date().toISOString()})
