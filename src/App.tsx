@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
-import { onAuthStateChanged, signInWithEmailAndPassword, signOut, User } from 'firebase/auth'
+import { useEffect, useState, type FormEvent } from 'react'
+import { onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from 'firebase/auth'
 import { collection, doc, onSnapshot, setDoc, deleteDoc, serverTimestamp, query, orderBy } from 'firebase/firestore'
 import { auth, db, firebaseConfigured, TRIP_ID } from './firebase'
-import { INITIAL_DAYS, DESTINATIONS, DayPlan } from './itinerary'
+import { INITIAL_DAYS, DESTINATIONS, type DayPlan } from './itinerary'
 import { MapPin, CalendarDays, Wallet, Compass, LogOut, Wifi, WifiOff, Plus, Check, ExternalLink, Search, CloudSun, Pencil, Trash2, X, Save, Plane, Waves, ChevronDown } from 'lucide-react'
 
 type Expense = { id:string; title:string; amount:number; category:string; date:string; note?:string; paid:boolean }
@@ -79,7 +79,7 @@ export default function App() {
   const approvedCount = proposals.filter(p=>p.status==='approved').length
   const today = '2027-01-06'
 
-  async function login(e:React.FormEvent) {
+  async function login(e:FormEvent) {
     e.preventDefault(); setAuthError('')
     if (!auth) return
     try { await signInWithEmailAndPassword(auth,email.trim(),password) }
