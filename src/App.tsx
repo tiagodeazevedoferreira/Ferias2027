@@ -81,7 +81,7 @@ export default function App() {
   const remaining = Math.max(0,1420-spend)
   const approvedCount = proposals.filter(p=>p.status==='approved').length
   const pendingItems = days.flatMap(day=>day.destinations.filter(name=>{
-    const id=name.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
+    const id=name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')
     return !visits[id]
   }).map(name=>({dayId:day.id,dayDate:day.date,dayTitle:day.title,name})))
   const today = '2027-01-06'
